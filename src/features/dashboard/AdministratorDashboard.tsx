@@ -7,6 +7,7 @@ import type { DashboardStats } from '@/lib/dashboard/fetch-stats';
 import { formatCurrency, formatNumber } from '@/utils/formatters';
 import DataImportPanel from '@/components/data/DataImportPanel';
 import MasterUploadPanel from '@/components/data/MasterUploadPanel';
+import { PayrollMasterFilePanel } from '@/components/payroll/PayrollMasterFilePanel';
 import { useDownload } from '@/hooks/use-download';
 import {
   Users,
@@ -164,6 +165,7 @@ export default function AdministratorDashboard({ stats: initialStats }: { stats:
       {activeTab === 'imports' && (
         <div className="space-y-6">
           <MasterUploadPanel onComplete={refreshStats} />
+          <PayrollMasterFilePanel onComplete={refreshStats} />
           <DataImportPanel
             type="employees"
             title="Import Employees"
