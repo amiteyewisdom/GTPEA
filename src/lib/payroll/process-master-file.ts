@@ -114,7 +114,7 @@ export async function processPayrollMasterFile(
   userId: string
 ): Promise<PayrollMasterResult> {
   if (rows.length === 0) {
-    return { processed: 0, errors: ["The file is empty or has no data rows."] };
+    return { processed: 0, skipped: 0, errors: ["The file is empty or has no data rows."] };
   }
 
   const adminClient = createAdminClient();
@@ -321,6 +321,8 @@ async function processRow(
       throw new Error(`Could not record loan repayment for ${row.employeeNo}: ${repaymentError.message}`);
     }
   }
+
+  return "processed";
 }
 
 export async function exportPayrollMasterFile(): Promise<string> {
