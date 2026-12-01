@@ -84,7 +84,7 @@ export function PayrollMasterFilePanel({ onComplete }: { onComplete?: () => void
       <div className="mb-4">
         <h3 className="text-xl font-semibold text-brand-text">Monthly Payroll Master File</h3>
         <p className="text-sm text-brand-text-secondary">
-          Upload the monthly payroll deductions workbook (.xlsx) or a CSV master file. GTPEA SAVINGS, QUICK-CASH, RICE, SCHOOL FEES, LAND and loan-interest columns are posted automatically.
+          Upload the monthly payroll deductions workbook (.xlsx) or a CSV master file. GTPEA SAVINGS, QUICK-CASH, RICE, SCHOOL FEES, LAND, NORMAL LOANS, HIRE PURCHASE and loan-interest columns are posted automatically.
         </p>
       </div>
 

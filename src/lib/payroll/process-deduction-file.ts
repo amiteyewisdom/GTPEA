@@ -22,6 +22,8 @@ export type PayrollDeductionRow = {
   quickCash: number;
   land: number;
   rice: number;
+  normalLoans: number;
+  hirePurchase: number;
   interest: PayrollDeductionInterest;
 };
 
@@ -41,6 +43,8 @@ const HEADER_MAP: Record<string, string> = {
   GTPEAQUICKCASH: "quickCash",
   GTPEALAND: "land",
   GTPEARICE: "rice",
+  GTPEANORMALLOANS: "normalLoans",
+  GTPEAHIREPURCHASE: "hirePurchase",
   PROJECTLOANINT: "intProject",
   OTHERLOANINT: "intOther",
   RENTLOANINT: "intRent",
@@ -122,6 +126,8 @@ export function parsePayrollDeductionWorkbook(data: ArrayBuffer | Buffer): Payro
         quickCash: parseAmount(cell(row, "quickCash")),
         land: parseAmount(cell(row, "land")),
         rice: parseAmount(cell(row, "rice")),
+        normalLoans: parseAmount(cell(row, "normalLoans")),
+        hirePurchase: parseAmount(cell(row, "hirePurchase")),
         interest: {
           project: parseAmount(cell(row, "intProject")),
           other: parseAmount(cell(row, "intOther")),
@@ -143,6 +149,8 @@ function rowHasActivity(row: PayrollDeductionRow): boolean {
     row.quickCash !== 0 ||
     row.land !== 0 ||
     row.rice !== 0 ||
+    row.normalLoans !== 0 ||
+    row.hirePurchase !== 0 ||
     INTEREST_LABELS.some(({ key }) => row.interest[key] !== 0)
   );
 }
@@ -482,6 +490,12 @@ export async function processPayrollDeductionFile(
   const landIds = new Set(
     products.filter((p) => p.account_code === "62141001" || p.name === "Land" || p.name === "Land Loan").map((p) => p.id)
   );
+  const normalLoanIds = new Set(
+    products.filter((p) => p.name === "Normal Loan" || p.name === "Normal").map((p) => p.id)
+  );
+  const hirePurchaseIds = new Set(
+    products.filter((p) => p.name === "Hire Purchase" || p.name === "HP").map((p) => p.id)
+  );
 
   const savingsByEmp = new Map<string, any[]>();
   for (const s of savingsAll) {
@@ -537,6 +551,12 @@ export async function processPayrollDeductionFile(
       }
       if (row.land !== 0) {
         await applyLoanGroup(client, employee, loans, landIds, row.land, "LAND", "Land", period, userId, dryRun);
+      }
+      if (row.normalLoans !== 0) {
+        await applyLoanGroup(client, employee, loans, normalLoanIds, row.normalLoans, "NL", "Normal Loan", period, userId, dryRun);
+      }
+      if (row.hirePurchase !== 0) {
+        await applyLoanGroup(client, employee, loans, hirePurchaseIds, row.hirePurchase, "HP", "Hire Purchase", period, userId, dryRun);
       }
 
       // ── Loan interest recoveries (income, no principal impact) ────
@@ -608,6 +628,12 @@ export async function buildPayrollDeductionTemplateXlsx(): Promise<Buffer> {
       .filter((p) => p.account_code === "62141001" || p.name === "Land" || p.name === "Land Loan")
       .map((p) => p.id)
   );
+  const normalLoanIds = new Set(
+    templateProducts.filter((p) => p.name === "Normal Loan" || p.name === "Normal").map((p) => p.id)
+  );
+  const hirePurchaseIds = new Set(
+    templateProducts.filter((p) => p.name === "Hire Purchase" || p.name === "HP").map((p) => p.id)
+  );
 
   const savingsByEmp = new Map<string, any[]>();
   for (const s of savingsAll) {
@@ -632,6 +658,8 @@ export async function buildPayrollDeductionTemplateXlsx(): Promise<Buffer> {
     "GTPEA QUICK-CASH",
     "GTPEA LAND",
     "GTPEA RICE",
+    "GTPEA NORMAL LOANS",
+    "GTPEA HIRE PURCHASE",
     "PROJECT LOAN INT",
     "OTHER LOAN INT",
     "RENT LOAN INT",
@@ -662,6 +690,8 @@ export async function buildPayrollDeductionTemplateXlsx(): Promise<Buffer> {
       Number(quickCash?.monthly_contribution) || 0,
       Number(sumLoans(landIds).toFixed(2)),
       Number(rice?.monthly_contribution) || 0,
+      Number(sumLoans(normalLoanIds).toFixed(2)),
+      Number(sumLoans(hirePurchaseIds).toFixed(2)),
       0, 0, 0, 0, 0,
     ]);
   });
@@ -678,7 +708,7 @@ export async function buildPayrollDeductionTemplateXlsx(): Promise<Buffer> {
     ["1. Enter the deduction amounts for the month in the GTPEA Deductions sheet."],
     ["2. Save the file and upload it from the Payroll Master File panel (Admin / Fund Manager)."],
     ["3. Columns: GTPEA SAVINGS = regular savings; GTPEA QUICK-CASH = quick-cash savings;"],
-    ["   GTPEA RICE = rice savings; GTPEA SCHOOL FEES / GTPEA LAND = loan recoveries;"],
+    ["   GTPEA RICE = rice savings; GTPEA SCHOOL FEES / GTPEA LAND / GTPEA NORMAL LOANS / GTPEA HIRE PURCHASE = loan recoveries;"],
     ["   *LOAN INT columns = interest recovered (recorded as interest income)."],
     ["4. Rows with all zeros are ignored. Staff IDs not found are reported as errors."],
     ["5. Re-uploading the same month is safe — already-posted rows are skipped."],
