@@ -235,7 +235,7 @@ async function applySavingsDeduction(
   period: { year: number; month: number },
   userId: string,
   dryRun = false
-): Promise<"posted" | "duplicate"> {
+): Promise<"posted" | "skipped"> {
   const stamp = periodStamp(period);
   const { data: existing } = await client
     .from("savings_contributions")
@@ -246,7 +246,7 @@ async function applySavingsDeduction(
     .eq("period_month", period.month)
     .limit(1)
     .maybeSingle();
-  if (existing) return "duplicate";
+  if (existing) return "skipped";
 
   if (dryRun) return "posted";
 
@@ -319,7 +319,7 @@ async function applyLoanGroup(
   period: { year: number; month: number },
   userId: string,
   dryRun = false
-): Promise<number> {
+): Promise<{ posted: number; skipped: number }> {
   const stamp = periodStamp(period);
   const candidates = loans
     .filter(
@@ -358,6 +358,7 @@ async function applyLoanGroup(
 
   const paidDate = new Date(period.year, period.month - 1, 1).toISOString();
   let posted = 0;
+  let skipped = 0;
 
   for (const { loan, amount: pay } of payments) {
     const reference = `PAY-${tag}-${stamp}-${employee.employee_no}-${String(loan.id).slice(0, 8)}`;
@@ -367,7 +368,10 @@ async function applyLoanGroup(
       .eq("reference", reference)
       .limit(1)
       .maybeSingle();
-    if (existing) continue;
+    if (existing) {
+      skipped++;
+      continue;
+    }
     if (dryRun) {
       posted++;
       continue;
@@ -402,7 +406,7 @@ async function applyLoanGroup(
     posted++;
   }
 
-  return posted;
+  return { posted, skipped };
 }
 
 async function recordInterest(
@@ -525,7 +529,8 @@ export async function processPayrollDeductionFile(
       if (row.savings !== 0) {
         const account = savings.find((a) => a.status === "active" && a.type === "regular");
         if (!account) throw new Error(`No active savings account.`);
-        await applySavingsDeduction(client, employee, account, row.savings, "SAV", "savings", period, userId, dryRun);
+        const result = await applySavingsDeduction(client, employee, account, row.savings, "SAV", "savings", period, userId, dryRun);
+        if (result === "skipped") skipped++;
       }
 
       if (row.quickCash !== 0) {
@@ -533,7 +538,8 @@ export async function processPayrollDeductionFile(
           (a) => a.status === "active" && a.type === "special" && !/rice/i.test(a.notes ?? "")
         );
         if (!account) throw new Error(`No active Quick-Cash savings account.`);
-        await applySavingsDeduction(client, employee, account, row.quickCash, "QC", "Quick-Cash savings", period, userId, dryRun);
+        const result = await applySavingsDeduction(client, employee, account, row.quickCash, "QC", "Quick-Cash savings", period, userId, dryRun);
+        if (result === "skipped") skipped++;
       }
 
       if (row.rice !== 0) {
@@ -542,21 +548,26 @@ export async function processPayrollDeductionFile(
         );
         if (!hasRice) riceAccountsCreated++;
         const account = await getOrCreateRiceAccount(client, employee, savings, dryRun);
-        await applySavingsDeduction(client, employee, account, row.rice, "RICE", "Rice savings", period, userId, dryRun);
+        const result = await applySavingsDeduction(client, employee, account, row.rice, "RICE", "Rice savings", period, userId, dryRun);
+        if (result === "skipped") skipped++;
       }
 
       // ── Loan product recoveries ───────────────────────────────────
       if (row.schoolFees !== 0) {
-        await applyLoanGroup(client, employee, loans, schoolFeesIds, row.schoolFees, "SF", "School Fees", period, userId, dryRun);
+        const result = await applyLoanGroup(client, employee, loans, schoolFeesIds, row.schoolFees, "SF", "School Fees", period, userId, dryRun);
+        skipped += result.skipped;
       }
       if (row.land !== 0) {
-        await applyLoanGroup(client, employee, loans, landIds, row.land, "LAND", "Land", period, userId, dryRun);
+        const result = await applyLoanGroup(client, employee, loans, landIds, row.land, "LAND", "Land", period, userId, dryRun);
+        skipped += result.skipped;
       }
       if (row.normalLoans !== 0) {
-        await applyLoanGroup(client, employee, loans, normalLoanIds, row.normalLoans, "NL", "Normal Loan", period, userId, dryRun);
+        const result = await applyLoanGroup(client, employee, loans, normalLoanIds, row.normalLoans, "NL", "Normal Loan", period, userId, dryRun);
+        skipped += result.skipped;
       }
       if (row.hirePurchase !== 0) {
-        await applyLoanGroup(client, employee, loans, hirePurchaseIds, row.hirePurchase, "HP", "Hire Purchase", period, userId, dryRun);
+        const result = await applyLoanGroup(client, employee, loans, hirePurchaseIds, row.hirePurchase, "HP", "Hire Purchase", period, userId, dryRun);
+        skipped += result.skipped;
       }
 
       // ── Loan interest recoveries (income, no principal impact) ────

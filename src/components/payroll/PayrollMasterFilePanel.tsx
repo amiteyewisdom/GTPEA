@@ -15,6 +15,7 @@ export function PayrollMasterFilePanel({ onComplete }: { onComplete?: () => void
   const [month, setMonth] = useState(new Date().getMonth() + 1);
   const [result, setResult] = useState<{
     processed: number;
+    skipped?: number;
     errors?: string[];
     riceAccountsCreated?: number;
     interestRecorded?: number;
@@ -67,6 +68,7 @@ export function PayrollMasterFilePanel({ onComplete }: { onComplete?: () => void
 
       setResult({
         processed: data.processed,
+        skipped: data.skipped,
         errors: data.errors,
         riceAccountsCreated: data.riceAccountsCreated,
         interestRecorded: data.interestRecorded,
@@ -192,6 +194,7 @@ export function PayrollMasterFilePanel({ onComplete }: { onComplete?: () => void
             <CheckCircle className="h-4 w-4" />
             <span>
               Processed {result.processed} staff record{result.processed === 1 ? "" : "s"} for {currentMonthLabel}.
+              {result.skipped && result.skipped > 0 ? ` Skipped ${result.skipped} already-processed record${result.skipped === 1 ? "" : "s"}.` : ""}
               {result.riceAccountsCreated ? ` Created ${result.riceAccountsCreated} Rice savings account(s).` : ""}
               {result.interestRecorded ? ` Recorded ${result.interestRecorded} interest recovery(ies).` : ""}
             </span>

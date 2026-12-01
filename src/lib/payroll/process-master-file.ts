@@ -13,6 +13,7 @@ export type PayrollMasterRow = {
 
 export type PayrollMasterResult = {
   processed: number;
+  skipped: number;
   errors: string[];
 };
 
@@ -158,18 +159,20 @@ export async function processPayrollMasterFile(
   }
 
   if (errors.length > 0) {
-    return { processed: 0, errors };
+    return { processed: 0, skipped: 0, errors };
   }
 
   let processed = 0;
+  let skipped = 0;
 
   for (const { row, rowNo, employee } of validRows) {
-    try {
-      await processRow(adminClient, row, employee, period, userId);
+    const result = await processRow(adminClient, row, employee, period, userId);
+    if (result === "processed") {
       processed++;
-    } catch (error) {
-      const message = error instanceof Error ? error.message : "Unknown error";
-      errors.push(`Row ${rowNo}: ${message}`);
+    } else if (result === "skipped") {
+      skipped++;
+    } else {
+      errors.push(`Row ${rowNo}: ${result}`);
     }
   }
 
@@ -181,11 +184,12 @@ export async function processPayrollMasterFile(
     new_values: {
       period: `${period.year}-${String(period.month).padStart(2, "0")}`,
       processed,
+      skipped,
       errors: errors.slice(0, 20),
     },
   });
 
-  return { processed, errors };
+  return { processed, skipped, errors };
 }
 
 async function processRow(
@@ -194,7 +198,7 @@ async function processRow(
   employee: any,
   period: { year: number; month: number },
   userId: string
-) {
+): Promise<"processed" | "skipped" | string> {
   // Savings contribution: add to balance and record contribution.
   if (row.savingsContribution > 0) {
     const { data: savings } = await client
@@ -222,9 +226,7 @@ async function processRow(
       .single();
 
     if (existingContribution) {
-      throw new Error(
-        `A monthly savings contribution for ${row.employeeNo} already exists for ${period.year}-${String(period.month).padStart(2, "0")}.`
-      );
+      return "skipped";
     }
 
     const newBalance = Number(savings.balance) + row.savingsContribution;
@@ -277,14 +279,13 @@ async function processRow(
     const { data: existingRepayment } = await client
       .from("repayments")
       .select("id")
-      .eq("reference", repaymentReference)
+      .eq("loan_id", loan.id)
+      .eq("installment_no", 0)
       .limit(1)
       .single();
 
     if (existingRepayment) {
-      throw new Error(
-        `A loan recovery for ${row.employeeNo} already exists for ${period.year}-${String(period.month).padStart(2, "0")}.`
-      );
+      return "skipped";
     }
 
     const newBalance = Math.max(0, Number(loan.outstanding_balance) - row.loanPayment);

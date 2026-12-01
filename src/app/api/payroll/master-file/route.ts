@@ -61,6 +61,7 @@ export async function POST(request: Request) {
     return NextResponse.json({
       message: "Payroll master file processed.",
       processed: result.processed,
+      skipped: result.skipped,
       errors: result.errors.length > 0 ? result.errors : undefined,
     });
   } catch (error) {
