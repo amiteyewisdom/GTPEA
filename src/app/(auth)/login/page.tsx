@@ -3,6 +3,7 @@
 import React, { useState, useEffect } from "react";
 import { Eye, EyeOff, Lock, Mail, Shield, CheckCircle, Zap } from "lucide-react";
 import { createClient } from "@/lib/supabase/client";
+import SantaHat from "@/components/layout/SantaHat";
 
 export default function LoginPage() {
   const [staffId, setStaffId] = useState("");
@@ -110,16 +111,27 @@ export default function LoginPage() {
                 }}
               />
             )}
-            <h2 style={{
-              fontSize: isDesktop ? fit(20, 2.6, 24) : "20px",
-              fontWeight: "700",
-              color: "#14532D",
-              margin: 0,
-            }}>
-              Welcome
-            </h2>
+            <div style={{ position: "relative", marginTop: isDesktop ? fit(30, 5, 48) : "30px" }}>
+              <SantaHat style={{
+                position: "absolute",
+                top: -40,
+                left: "50%",
+                transform: "translateX(-50%)",
+              }} />
+              <h2 style={{
+                fontSize: isDesktop ? fit(20, 2.6, 24) : "20px",
+                fontWeight: "700",
+                color: "#14532D",
+                margin: 0,
+              }}>
+                Welcome
+              </h2>
+            </div>
             <p style={{ fontSize: "13px", color: "#6B7280", margin: "4px 0 0" }}>
               Sign in to your member account
+            </p>
+            <p style={{ fontSize: "12px", fontWeight: "700", color: "#15803D", margin: "6px 0 0" }}>
+              🎄 Merry Christmas from GTPEA 🎄
             </p>
           </div>
 

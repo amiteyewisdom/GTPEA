@@ -1,6 +1,7 @@
 "use client";
 
 import React from "react";
+import SantaHat from "./SantaHat";
 
 const SNOWFLAKES = [
   { left: "4%", size: 14, duration: 7, delay: 0 },
@@ -16,6 +17,7 @@ const SNOWFLAKES = [
 ];
 
 // Festive site-wide greeting shown above dashboard content during the holidays.
+// Colours follow the GTPEA brand palette (green + gold).
 export default function ChristmasBanner() {
   return (
     <div
@@ -25,9 +27,9 @@ export default function ChristmasBanner() {
     >
       <style>{`
         .xmas-banner {
-          background: linear-gradient(135deg, #7f1d1d 0%, #b91c1c 45%, #15803d 100%);
-          border: 1px solid rgba(250, 204, 21, 0.55);
-          box-shadow: 0 8px 24px rgba(127, 29, 29, 0.25);
+          background: linear-gradient(135deg, #14532d 0%, #2D7A4D 55%, #1e5a36 100%);
+          border: 1px solid rgba(212, 175, 55, 0.6);
+          box-shadow: 0 8px 24px rgba(20, 83, 45, 0.3);
         }
         .xmas-snow {
           position: absolute;
@@ -45,16 +47,8 @@ export default function ChristmasBanner() {
           90% { opacity: 0.7; }
           100% { transform: translateY(140px) rotate(360deg); opacity: 0; }
         }
-        .xmas-hat {
-          animation: xmas-wiggle 2.4s ease-in-out infinite;
-          transform-origin: bottom center;
-        }
-        @keyframes xmas-wiggle {
-          0%, 100% { transform: rotate(-6deg); }
-          50% { transform: rotate(6deg); }
-        }
         @media (prefers-reduced-motion: reduce) {
-          .xmas-snow, .xmas-hat { animation: none; }
+          .xmas-snow { animation: none; }
         }
       `}</style>
 
@@ -76,64 +70,26 @@ export default function ChristmasBanner() {
 
       <div className="relative">
         {/* Santa hat perched on the greeting */}
-        <div
-          className="xmas-hat absolute left-1/2 -top-7 mx-auto"
-          style={{ width: 56, height: 40 }}
-          aria-hidden="true"
-        >
-          <div
-            style={{
-              position: "absolute",
-              bottom: 6,
-              left: "50%",
-              transform: "translateX(-50%) rotate(-8deg)",
-              width: 0,
-              height: 0,
-              borderLeft: "22px solid transparent",
-              borderRight: "22px solid transparent",
-              borderBottom: "30px solid #dc2626",
-              filter: "drop-shadow(0 2px 2px rgba(0,0,0,0.25))",
-            }}
-          />
-          <div
-            style={{
-              position: "absolute",
-              bottom: 0,
-              left: "50%",
-              transform: "translateX(-50%) rotate(-8deg)",
-              width: 48,
-              height: 10,
-              borderRadius: 999,
-              background: "#f8fafc",
-              boxShadow: "0 1px 2px rgba(0,0,0,0.2)",
-            }}
-          />
-          <div
-            style={{
-              position: "absolute",
-              top: -2,
-              left: "50%",
-              transform: "translateX(-50%) rotate(-8deg)",
-              width: 14,
-              height: 14,
-              borderRadius: "50%",
-              background: "#f8fafc",
-              boxShadow: "0 1px 2px rgba(0,0,0,0.2)",
-            }}
-          />
-        </div>
+        <SantaHat
+          style={{
+            position: "absolute",
+            top: -44,
+            left: "50%",
+            transform: "translateX(-50%)",
+          }}
+        />
 
         <h2
           className="text-2xl md:text-3xl font-extrabold tracking-wide"
           style={{
-            color: "#fef3c7",
+            color: "#FDE68A",
             textShadow: "0 2px 6px rgba(0,0,0,0.35)",
             fontFamily: "Georgia, 'Times New Roman', serif",
           }}
         >
           🎅 Merry Christmas 🎄
         </h2>
-        <p className="mt-1 text-sm md:text-base font-medium" style={{ color: "#bbf7d0" }}>
+        <p className="mt-1 text-sm md:text-base font-medium" style={{ color: "#D9F99D" }}>
           Season&apos;s greetings from the GTPEA team — may your holidays be merry and bright! ✨
         </p>
       </div>
