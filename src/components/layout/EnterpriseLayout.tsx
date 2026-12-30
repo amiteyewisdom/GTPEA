@@ -9,6 +9,7 @@ import { useSidebarState } from "@/hooks/use-sidebar-state";
 import SessionTracker from "@/components/SessionTracker";
 import PushNotification from "@/components/PushNotification";
 import ImpersonationBanner from "./ImpersonationBanner";
+import ChristmasBanner from "./ChristmasBanner";
 
 type EnterpriseLayoutProps = {
   children: React.ReactNode;
@@ -97,7 +98,10 @@ export default function EnterpriseLayout({
         </LayoutErrorBoundary>
 
         <main className="flex-1 overflow-y-auto pb-20 pt-16 md:pb-0">
-          <div className="p-4 md:p-6 lg:p-8">{children}</div>
+          <div className="p-4 md:p-6 lg:p-8">
+            <ChristmasBanner />
+            {children}
+          </div>
         </main>
 
         <LayoutErrorBoundary componentName="MobileBottomNav">
